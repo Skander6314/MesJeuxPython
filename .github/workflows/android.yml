@@ -13,6 +13,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Installer Aidl et Build-Tools
+        run: |
+          apt-get update && apt-get install -y aidl
+          SDK_DIR="/root/.buildozer/android/platform/android-sdk"
+          mkdir -p "$SDK_DIR"
+          if [ -d "/home/user/.buildozer/android/platform/android-sdk" ]; then
+            SDK_DIR="/home/user/.buildozer/android/platform/android-sdk"
+          fi
+          yes | sdkmanager --sdk_root="$SDK_DIR" "build-tools;33.0.2" "platforms;android-33" || true
+          ln -sf /usr/bin/aidl /usr/local/bin/aidl
+
       - name: Configurer buildozer.spec
         run: |
           cat << 'EOF' > buildozer.spec
@@ -27,6 +38,8 @@ jobs:
           orientation = portrait
           fullscreen = 1
           android.permissions = INTERNET
+          android.api = 33
+          android.minapi = 21
           android.accept_sdk_license = True
 
           [buildozer]
