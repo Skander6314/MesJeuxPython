@@ -27,7 +27,8 @@ jobs:
       - name: Installer Flet et compiler APK
         run: |
           pip install --upgrade pip flet
-          flet build apk --project "Mes Jeux Python" --org "org.skander6314"
+          flet build apk --yes --project "Mes Jeux Python" --org "org.skander6314"
+
 
       - name: Publier APK dans Releases
         uses: softprops/action-gh-release@v2
