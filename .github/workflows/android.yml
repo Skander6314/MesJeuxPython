@@ -35,7 +35,7 @@ jobs:
           EOF
 
       - name: Compiler APK Android
-        run: buildozer -v android debug
+        run: yes | buildozer -v android debug
 
       - name: Publier APK dans Releases
         uses: softprops/action-gh-release@v2
