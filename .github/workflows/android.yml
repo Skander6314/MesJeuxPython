@@ -63,7 +63,8 @@ jobs:
 
       - name: Compiler APK Android
         run: |
-          mkdir -p /home/runner/.buildozer/android/platform/android-sdk/build-tools
+          mkdir -p /home/runner/.buildozer/android/platform/android-sdk
+          ln -sfn "$ANDROID_HOME/cmdline-tools/latest" /home/runner/.buildozer/android/platform/android-sdk/tools
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root=/home/runner/.buildozer/android/platform/android-sdk "build-tools;33.0.2" "platforms;android-33" "platform-tools"
           buildozer -v android debug
 
