@@ -20,14 +20,12 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Installer Buildozer et Aidl
+      - name: Installer Buildozer (version corrigée)
         run: |
           sudo apt-get update
           sudo apt-get install -y git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev cmake libffi-dev libssl-dev
-          pip install --upgrade pip buildozer cython==0.29.36
-          mkdir -p ~/.buildozer/android/platform/android-sdk
-          ln -sfn "$ANDROID_HOME"/* ~/.buildozer/android/platform/android-sdk/
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;33.0.2" "platforms;android-33" || true
+          pip install --upgrade pip cython==0.29.36
+          pip install git+https://github.com
 
       - name: Configurer buildozer.spec
         run: |
@@ -46,9 +44,6 @@ jobs:
           android.api = 33
           android.minapi = 21
           android.ndk = 25b
-          android.sdk_path = /usr/local/lib/android/sdk
-          android.ndk_path = /usr/local/lib/android/sdk/ndk/27.3.13750724
-          android.skip_update = True
           android.accept_sdk_license = True
 
           [buildozer]
@@ -57,9 +52,7 @@ jobs:
           EOF
 
       - name: Compiler APK Android
-        run: |
-          export PATH="$PATH:/usr/local/lib/android/sdk/build-tools/33.0.2"
-          buildozer -v android debug
+        run: buildozer -v android debug
 
       - name: Publier APK dans Releases
         uses: softprops/action-gh-release@v2
