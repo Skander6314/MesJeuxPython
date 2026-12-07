@@ -20,7 +20,7 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Installer et patcher Buildozer
+      - name: Installer Buildozer et corriger sdkmanager
         run: |
           sudo apt-get update
           sudo apt-get install -y git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev cmake libffi-dev libssl-dev
@@ -29,9 +29,11 @@ jobs:
           import buildozer.targets.android as a, pathlib
           p = pathlib.Path(a.__file__)
           txt = p.read_text()
-          txt = txt.replace("if \"rc\" in v:", "if \"rc\" in v or True:")
-          txt = txt.replace("build-tools;{}".format("{max_build_tools}"), "build-tools;33.0.2")
+          txt = txt.replace("38.0.0rc1", "33.0.2")
+          txt = txt.replace("build-tools;{}".format("{build_tools_version}"), "build-tools;33.0.2")
+          txt = txt.replace("f\"build-tools;{build_tools_version}\"", "\"build-tools;33.0.2\"")
           txt = txt.replace("f\"build-tools;{max_build_tools}\"", "\"build-tools;33.0.2\"")
+          txt = txt.replace("sdkmanager\"", "sdkmanager\" \"build-tools;33.0.2\" #")
           p.write_text(txt)
           '
 
@@ -52,7 +54,6 @@ jobs:
           android.api = 33
           android.minapi = 21
           android.ndk = 25b
-          android.build_tools_version = 33.0.2
           android.accept_sdk_license = True
 
           [buildozer]
@@ -61,7 +62,10 @@ jobs:
           EOF
 
       - name: Compiler APK Android
-        run: buildozer -v android debug
+        run: |
+          mkdir -p /home/runner/.buildozer/android/platform/android-sdk/build-tools
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root=/home/runner/.buildozer/android/platform/android-sdk "build-tools;33.0.2" "platforms;android-33" "platform-tools"
+          buildozer -v android debug
 
       - name: Publier APK dans Releases
         uses: softprops/action-gh-release@v2
