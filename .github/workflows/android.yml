@@ -13,67 +13,25 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
+          python-version: '3.11'
 
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Installer Buildozer et dépendances complètes
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev cmake libffi-dev libssl-dev libltdl-dev automake build-essential ccache
-          pip install --upgrade "pip<25" "setuptools<70" wheel buildozer cython==0.29.36
-          python3 -c '
-          import buildozer.targets.android as a, pathlib
-          p = pathlib.Path(a.__file__)
-          txt = p.read_text()
-          txt = txt.replace("38.0.0rc1", "33.0.2")
-          p.write_text(txt)
-          '
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
 
-      - name: Configurer buildozer.spec
+      - name: Installer Flet et compiler APK
         run: |
-          cat << 'EOF' > buildozer.spec
-          [app]
-          title = Mes Jeux Python
-          package.name = mesjeuxpython
-          package.domain = org.skander6314
-          source.dir = .
-          source.include_exts = py,png,jpg,kv,atlas,json
-          version = 1.0
-          requirements = python3,kivy==2.3.0
-          orientation = portrait
-          fullscreen = 1
-          android.permissions = INTERNET
-          android.api = 33
-          android.minapi = 21
-          android.ndk = 25b
-          android.accept_sdk_license = True
-
-          [buildozer]
-          log_level = 2
-          warn_on_root = 1
-          EOF
-
-      - name: Compiler APK Android
-        run: |
-          mkdir -p /home/runner/.buildozer/android/platform/android-sdk
-          ln -sfn "$ANDROID_HOME/cmdline-tools/latest" /home/runner/.buildozer/android/platform/android-sdk/tools
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root=/home/runner/.buildozer/android/platform/android-sdk "build-tools;33.0.2" "platforms;android-33" "platform-tools"
-          buildozer -v android debug
+          pip install --upgrade pip flet
+          flet build apk --project "Mes Jeux Python" --org "org.skander6314"
 
       - name: Publier APK dans Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-latest
           name: Version Android (APK)
-          files: bin/*.apk
-
-      - name: Publier APK dans Releases
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: android-latest
-          name: Version Android (APK)
-          files: bin/*.apk
+          files: build/apk/*.apk
