@@ -7,11 +7,29 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Générer buildozer.spec propre
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Installer Buildozer et Aidl
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev cmake libffi-dev libssl-dev
+          pip install --upgrade pip buildozer cython==0.29.36
+          mkdir -p ~/.buildozer/android/platform/android-sdk
+          ln -sfn "$ANDROID_HOME"/* ~/.buildozer/android/platform/android-sdk/
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;33.0.2" "platforms;android-33" || true
+
+      - name: Configurer buildozer.spec
         run: |
           cat << 'EOF' > buildozer.spec
           [app]
@@ -28,6 +46,9 @@ jobs:
           android.api = 33
           android.minapi = 21
           android.ndk = 25b
+          android.sdk_path = /usr/local/lib/android/sdk
+          android.ndk_path = /usr/local/lib/android/sdk/ndk/27.3.13750724
+          android.skip_update = True
           android.accept_sdk_license = True
 
           [buildozer]
@@ -36,10 +57,9 @@ jobs:
           EOF
 
       - name: Compiler APK Android
-        uses: ArtemSBulgakov/buildozer-action@v1
-        with:
-          command: buildozer android debug
-          buildozer_version: stable
+        run: |
+          export PATH="$PATH:/usr/local/lib/android/sdk/build-tools/33.0.2"
+          buildozer -v android debug
 
       - name: Publier APK dans Releases
         uses: softprops/action-gh-release@v2
